@@ -1,5 +1,11 @@
 import json
+import logging
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from . import config
+from . logging_config import setup_logging
+
+setup_logging(config.LOG_LEVEL)
+log = logging.getLogger("main")
 
 app = FastAPI()
 online: dict[str, WebSocket] = {} # links username to a connection
@@ -12,7 +18,7 @@ async def health():
 async def ws(websocket: WebSocket, user: str):
     await websocket.accept()
     online[user] = websocket
-    print(f"{user} connected. Online: {list(online)}")
+    log.info("user %s connected. Online: %s", user, list(online))
     try:
         while True:
             data = json.loads(await websocket.receive_text())
@@ -25,4 +31,4 @@ async def ws(websocket: WebSocket, user: str):
         pass
     finally:
         online.pop(user, None)
-        print(f"{user} disconnected. Online: {list(online)}")
+        log.info("user %s disconnected. Online: %s", user, list(online))
