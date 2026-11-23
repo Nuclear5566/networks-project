@@ -12,4 +12,4 @@ async def main(me, other):
         while True:
             text = await asyncio.to_thread(input, f"{me} >")
             await ws.send(json.dumps({"to": other, "text": text}))
-asyncio.run(main(sys.argv[1], sys.argv[2]))
+reader_task = asyncio.run(main(sys.argv[1], sys.argv[2]))
