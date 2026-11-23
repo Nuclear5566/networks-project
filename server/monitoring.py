@@ -2,6 +2,7 @@ from collections import deque
 import time
 
 class Metrics:
+    """reports serverside connections and diagnostics metrics"""
     def __init__(self):
         self.started = time.time()
         self.active_connections = 0
@@ -13,46 +14,48 @@ class Metrics:
         self.messages_sent = 0
         self.send_failures = 0
         self.errors = 0
-        self.by_protocol: dict[str, int] = {}
-        self.__active_users: set[str] = set()
-        self.recieved_timestamps: deque[float] = deque()
+        self.received_by_protocol: dict[str, int] = {}
+        self._seen_users: set[str] = set()
+        self.received_timestamps: deque[float] = deque()
         self.send_timestamps: deque[float] = deque()
-        self.processing_timestamps: deque[float] = deque(maxlen=1000)
+        self.processing_timestamps_ms: deque[float] = deque(maxlen=1000)
 
     def conn_opened(self, user_id: str):
         self.active_connections += 1
         self.total_connections += 1
-        self.__active_users.add(user_id)
+        if user_id in self._seen_users:
+            self.reconnections += 1
+        self._seen_users.add(user_id)
 
-    def conn_closed(self, user_id: str):
-        self.active_connections -= 1
+    def conn_closed(self):
+        self.active_connections = max(self.active_connections - 1, 0)
         self.disconnections += 1
-        self.__active_users.discard(user_id)
 
     def msg_received(self, protocol: str):
         self.messages_received += 1
-        self.by_protocol[protocol] = self.by_protocol.get(protocol, 0) + 1
-        self.recieved_timestamps.append(time())
+        self.received_by_protocol[protocol] = self.received_by_protocol.get(protocol, 0) + 1
+        self.received_timestamps.append(time.time())
 
-    def msg_sent(self, protocol: str):
+    def msg_sent(self):
         self.messages_sent += 1
-        self.by_protocol[protocol] = self.by_protocol.get(protocol, 0) + 1
-        self.send_timestamps.append(time())
+        self.send_timestamps.append(time.time())
 
     def processing_time(self, duration_sec: float):
         duration_ms = duration_sec * 1000
-        self.processing_timestamps.append(duration_ms)
+        self.processing_timestamps_ms.append(duration_ms)
 
     @staticmethod
-    def messages_per_second(messages: deque[float], window_sec: float = 10) -> float:
-        now = time()
+    def _messages_per_second(messages: deque[float], window_sec: float = 10) -> float:
+        now = time.time()
         while messages and now - messages[0] > window_sec:
             messages.popleft()
         return round((len(messages) / window_sec), 2)
 
     def snapshot(self, online_users: list[str]) -> dict:
+        temp_online_users = list(online_users)
+        temp_by_protocol = self.received_by_protocol.copy()
         data = dict()
-        data["uptime"] = time.time() - self.started
+        data["uptime"] = round(time.time() - self.started, 1)
         data["active_connections"] = self.active_connections
         data["total_connections"] = self.total_connections
         data["disconnections"] = self.disconnections
@@ -62,8 +65,10 @@ class Metrics:
         data["messages_sent"] = self.messages_sent
         data["send_failures"] = self.send_failures
         data["errors"] = self.errors
-        data["messages_received_per_second"] = self.messages_per_second(self.recieved_timestamps)
-        data["messages_sent_per_second"] = self.messages_per_second(self.send_timestamps)
-        data["average_processing_time"] = sum(self.processing_timestamps) / len(self.processing_timestamps) if self.processing_timestamps else 0
-        data["max_processing_time"] = max(self.processing_timestamps) if self.processing_timestamps else 0
+        data["online_users"] = temp_online_users
+        data["by_protocol"] = temp_by_protocol
+        data["messages_received_per_second"] = self._messages_per_second(self.received_timestamps)
+        data["messages_sent_per_second"] = self._messages_per_second(self.send_timestamps)
+        data["average_processing_time_ms"] = round((sum(self.processing_timestamps_ms) / len(self.processing_timestamps_ms) if self.processing_timestamps_ms else 0), 3)
+        data["max_processing_time_ms"] = max(self.processing_timestamps_ms) if self.processing_timestamps_ms else 0
         return data
