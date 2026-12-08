@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server metrics</title>
+  <style>
+    body { font-family: sans-serif; margin: 1rem; }
+    table { border-collapse: collapse; }
+    td { padding: 4px 12px; border-bottom: 1px solid #ccc; }
+    td:first-child { font-weight: bold; }
+    #status { margin-bottom: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Server metrics</h1>
+  <div id="status">connecting…</div>
+  <table id="t"></table>
+  <h2>Online users</h2>
+  <ul id="users"></ul>
+  <script>
+    async function refresh() {
+      const status = document.getElementById("status");
+      try {
+        const res = await fetch("/metrics", { cache: "no-store" });
+        const m = await res.json();
+        const table = document.getElementById("t");
+        table.replaceChildren();
+        for (const [key, value] of Object.entries(m)) {
+          if (key === "online_users" || key === "by_protocol") continue;
+          const row = table.insertRow();
+          row.insertCell().textContent = key;
+          row.insertCell().textContent = value;
+        }
+        const users = document.getElementById("users");
+        users.replaceChildren();
+        for (const u of m.online_users) {
+          const li = document.createElement("li");
+          li.textContent = u;
+          users.appendChild(li);
+        }
+        status.textContent = "live — updated " + new Date().toLocaleTimeString();
+      } catch (e) {
+        status.textContent = "server unreachable";
+      }
+    }
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>

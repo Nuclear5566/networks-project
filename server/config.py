@@ -6,5 +6,6 @@ load_dotenv()
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
-SEND_TIMEOUT = float(os.getenv("SEND_TIMEOUT", "5"))
-IDLE_TIMEOUT = float(os.getenv("IDLE_TIMEOUT", "60"))
+WS_PING_INTERVAL = float(os.getenv("WS_PING_INTERVAL", "4"))
+WS_PING_TIMEOUT = float(os.getenv("WS_PING_TIMEOUT", "4"))
+ENGINE = os.getenv("ENGINE", "mock")   # "mock" or "real"

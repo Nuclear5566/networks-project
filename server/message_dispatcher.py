@@ -1,78 +1,64 @@
-import json
 import logging
 import time
 
 from .connection_manager import Connection, ConnectionManager
-from .models import Message, BadMessage
+from .models import BadMessage, Message
 from .monitoring import Metrics
 
 log = logging.getLogger("dispatcher")
 
 
+def _size(raw) -> int:
+    return len(raw) if isinstance(raw, bytes) else len(raw.encode())
+
+
 class Dispatcher:
-    """Validates one raw message from a connection and routes it.
-
-    Raises BadMessage for invalid input; the endpoint turns that into an
-    error reply. Records server processing time for every message.
-    """
-
-    def __init__(self, manager: ConnectionManager, metrics: Metrics):
+    def __init__(self, manager: ConnectionManager, metrics: Metrics, engine):
         self.manager = manager
         self.metrics = metrics
+        self.engine = engine
 
-    async def handle(self, conn: Connection, raw_text: str) -> None:
+    async def handle(self, conn: Connection, raw) -> None:
         start = time.perf_counter()
         try:
-            # --- Student 4's decoder replaces this parse/validate/build section ---
             try:
-                data = json.loads(raw_text)
-            except ValueError:
-                raise BadMessage("Invalid JSON") from None
+                message = conn.codec.decode(raw)
+            except BadMessage:
+                self.metrics.bad_messages += 1
+                raise
+            message.sender_id = conn.user_id     # never trust the client's claim
+            message.protocol = conn.codec.name
+            self.metrics.msg_received(conn.codec.name, _size(raw))
 
-            if not isinstance(data, dict):
-                raise BadMessage("Invalid message format")
-
-            if "type" not in data:
-                raise BadMessage("Missing message type")
-
-            if data["type"] not in ("chat", "ping"):
-                raise BadMessage(f"Invalid message type: {data['type']}")
-
-            if data["type"] == "ping":
-                return
-
-            if ("to" not in data) or (not isinstance(data["to"], str)) or (not data["to"]):
-                raise BadMessage("Missing or invalid field: 'to'")
-
-            if ("text" not in data) or (not isinstance(data["text"], str)) or (not data["text"]):
-                raise BadMessage("Missing or invalid field: 'text'")
-
-            message = Message(
-                type=data["type"],
-                sender_id=conn.user_id,  # from the connection, never from the client's JSON
-                recipient_id=data["to"],
-                payload={"text": data["text"]},
-                timestamp=time.time(),
-                message_id=data.get("message_id"),
-            )
-            # --- end of decoder section ---
-
-            self.metrics.msg_received("json")  # counts only valid messages
-
-            outgoing = json.dumps({
-                "type": message.type,
-                "from": message.sender_id,
-                "text": message.payload["text"],
-                "timestamp": message.timestamp,
-                "message_id": message.message_id,
-            })
-            delivered = await self.manager.send_to_user(message.recipient_id, outgoing)
-
-            if delivered == 0:
-                # Stand-in: Student 2's engine will store messages for offline users
-                await self.manager.send_to_user(
-                    conn.user_id,
-                    json.dumps({"error": f"{message.recipient_id} is offline"}),
-                )
+            if message.type == "ping":
+                await self._reply(conn, Message(type="pong", sender_id="server",
+                                                payload=message.payload))
+            elif message.type == "ack":
+                await self.engine.mark_delivered(conn.user_id, message.payload["message_id"])
+            elif message.type == "chat":
+                await self._route_chat(conn, message)
+            else:
+                raise BadMessage(f"Unsupported message type: {message.type}")
         finally:
             self.metrics.processing_time(time.perf_counter() - start)
+
+    async def _reply(self, conn, message):
+        await self.manager.send_to_connection(conn, message, count=False)
+
+    async def _route_chat(self, conn, message):
+        try:
+            stored, is_new = await self.engine.accept_message(message)
+        except ValueError as exc:
+            raise BadMessage(str(exc)) from None
+
+        await self._reply(conn, Message(type="receipt", sender_id="server",
+                                        payload={"message_id": stored.message_id}))
+        if not is_new:
+            return                               # duplicate: confirm but don't re-forward
+
+        recipients = await self.engine.recipients_for(stored)
+        results = await self.manager.send_to_users(recipients, stored)
+        for user, reached in results.items():
+            if reached == 0:
+                self.metrics.offline_queued += 1
+                log.info("%s offline: message %s stays pending", user, stored.message_id)
