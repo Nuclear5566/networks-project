@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Temporary test harness for steps 1-3. Step 4 replaces it with the real UI. -->
+  <main id="login">
+    <h1>Chat</h1>
+    <form id="loginForm">
+      <input id="user" placeholder="username" autocomplete="username" required>
+      <button>Join</button>
+    </form>
+  </main>
+
+  <main id="chat" hidden>
+    <header><b id="me"></b><span id="status" class="dot"></span></header>
+    <ul id="log"></ul>
+    <p id="notice"></p>
+    <form id="sendForm">
+      <input id="to" placeholder="to (username)" autocapitalize="off">
+      <textarea id="text" rows="2" placeholder="message"></textarea>
+      <button>Send</button>
+    </form>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
