@@ -1,18 +1,21 @@
 import json
 import logging
-import time
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+
 from . import config
 from .logging_config import setup_logging
-from . import monitoring
+from .monitoring import Metrics
 from .connection_manager import ConnectionManager
+from .message_dispatcher import Dispatcher
+from .models import BadMessage
 
 setup_logging(config.LOG_LEVEL)
 log = logging.getLogger("main")
 
 app = FastAPI()
-metrics = monitoring.Metrics()
+metrics = Metrics()
 manager = ConnectionManager(metrics)
+dispatcher = Dispatcher(manager, metrics)
 
 
 @app.get("/health")
@@ -31,17 +34,15 @@ async def ws(websocket: WebSocket, user: str):
     conn = manager.register(user, websocket)
     try:
         while True:
-            data = json.loads(await websocket.receive_text())
-            start = time.perf_counter()
-            metrics.msg_received("json")
-            delivered = await manager.send_to_user(
-                data["to"], json.dumps({"from": user, "text": data["text"]})
-            )
-            if delivered == 0:
-                await manager.send_to_user(
-                    user, json.dumps({"error": f'{data["to"]} is offline'})
-                )
-            metrics.processing_time(time.perf_counter() - start)
+            raw = await websocket.receive_text()
+            try:
+                await dispatcher.handle(conn, raw)
+            except BadMessage as e:
+                log.warning("bad message from %s: %s", user, e)
+                await manager.send_to_user(user, json.dumps({"error": str(e)}))
+            except Exception:
+                metrics.errors += 1
+                log.exception("handler error for %s", user)
     except WebSocketDisconnect:
         pass
     finally:
