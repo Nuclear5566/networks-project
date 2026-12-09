@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import sys
 import uuid
 
@@ -9,6 +10,12 @@ import websockets
 async def reader(ws):
     async for raw in ws:
         print("\n<<", raw)
+        try:
+            m = json.loads(raw)
+        except ValueError:
+            continue
+        if m.get("type") == "chat" and m.get("message_id") and not os.getenv("NOACK"):
+            await ws.send(json.dumps({"type": "ack", "message_id": m["message_id"]}))
 
 
 async def main(me: str, other: str, host: str):

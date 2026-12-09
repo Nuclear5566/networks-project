@@ -16,3 +16,7 @@ async def get_metrics(request: Request):
 @router.get("/dashboard")
 async def dashboard():
     return FileResponse(STATIC / "dashboard.html")
+
+@router.get("/testclient")
+async def testclient():
+    return FileResponse(STATIC / "testclient.html")
