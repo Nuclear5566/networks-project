@@ -11,6 +11,7 @@ export class Transport {
     Object.assign(this, { url, codec, onStatus, onOpen, onFrame });
     this.ws = null; this.retry = 0; this.stopped = true; this.lastRx = 0;
     this.retryT = null; this.hbT = null; this.bound = false;
+    this.reconnects = 0; this.lastCloseCode = '-';
   }
 
   start() { this.stopped = false; this._bind(); this._open(); }
@@ -45,7 +46,13 @@ export class Transport {
       this.onStatus('online'); this._startHb(); this.onOpen();
     };
     ws.onmessage = (e) => { if (this.ws !== ws) return; this.lastRx = Date.now(); this.onFrame(e.data); };
-    ws.onclose = () => { clearTimeout(guard); if (this.ws === ws) this._down(); };
+    ws.onclose = (e) => {
+      clearTimeout(guard);
+      if (this.ws !== ws) return;
+      this.lastCloseCode = e && e.code !== undefined ? e.code : '-';
+      if (e && e.code === 4401) { this.stop(); this.onStatus('auth_failed'); return; }   // bad/expired token: do not retry
+      this._down();
+    };
     ws.onerror = () => {};                          // onclose always follows
   }
 
@@ -59,6 +66,7 @@ export class Transport {
   _down() {
     clearInterval(this.hbT); this.ws = null;
     if (this.stopped) return;
+    this.reconnects++;
     this.onStatus('reconnecting');
     const delay = Math.min(500 * 2 ** this.retry, MAX_BACKOFF);
     this.retry++;

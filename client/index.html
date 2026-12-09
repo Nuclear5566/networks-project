@@ -2,30 +2,76 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Chat</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Temporary test harness for steps 1-3. Step 4 replaces it with the real UI. -->
-  <main id="login">
-    <h1>Chat</h1>
-    <form id="loginForm">
-      <input id="user" placeholder="username" autocomplete="username" required>
-      <button>Join</button>
-    </form>
-  </main>
+  <!-- 1. login / register -->
+  <section id="auth" class="view" hidden>
+    <div class="card">
+      <h1>Chat</h1>
+      <div class="tabs">
+        <button type="button" class="tab active" data-mode="login">Log in</button>
+        <button type="button" class="tab" data-mode="register">Register</button>
+      </div>
+      <form id="authForm">
+        <input name="user" placeholder="Username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input name="pass" type="password" placeholder="Password" autocomplete="current-password">
+        <button id="authBtn" class="primary">Log in</button>
+      </form>
+      <p id="authError" class="error" role="alert"></p>
+      <button id="quickBtn" type="button" class="link" hidden>Quick join without password (dev)</button>
+      <small id="build" class="hint"></small>
+    </div>
+  </section>
 
-  <main id="chat" hidden>
-    <header><b id="me"></b><span id="status" class="dot"></span></header>
-    <ul id="log"></ul>
-    <p id="notice"></p>
-    <form id="sendForm">
-      <input id="to" placeholder="to (username)" autocapitalize="off">
-      <textarea id="text" rows="2" placeholder="message"></textarea>
-      <button>Send</button>
+  <!-- 2. chat list -->
+  <section id="listView" class="view" hidden>
+    <header><h2 id="meName"></h2><span class="dot"></span><button id="newGroupBtn" type="button" class="link">New group</button><button id="logoutBtn" type="button" class="link">Log out</button></header>
+    <form id="newChatForm" class="bar">
+      <input id="newChatInput" list="userSuggestions" placeholder="Start a chat with (username)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary">Chat</button>
+      <datalist id="userSuggestions"></datalist>
     </form>
-  </main>
+    <ul id="chatList" class="scroll"></ul>
+  </section>
+
+  <!-- 3. one conversation -->
+  <section id="chatView" class="view" hidden>
+    <header><button id="backBtn" type="button" class="link" aria-label="Back">&larr;</button><div class="titles"><h2 id="chatTitle" dir="auto"></h2><small id="chatSub" hidden></small></div><span class="dot"></span></header>
+    <p id="notice" class="error"></p>
+    <ul id="messages" class="scroll"></ul>
+    <form id="composer" class="bar">
+      <textarea id="input" rows="1" placeholder="Message" dir="auto"></textarea>
+      <button class="primary">Send</button>
+    </form>
+  </section>
+
+  <!-- 4. create a group -->
+  <section id="groupView" class="view" hidden>
+    <header><button id="groupBackBtn" type="button" class="link" aria-label="Back">&larr;</button><h2>New group</h2></header>
+    <form id="groupForm" class="stack">
+      <input id="groupName" placeholder="Group name" maxlength="40" autocomplete="off" dir="auto">
+      <p class="hint">Members: <b id="selectedCount">0</b> selected. Pick at least 2 (3 including you).</p>
+    </form>
+    <form id="addMemberForm" class="bar">
+      <input id="memberInput" placeholder="Add a member by username" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary">Add</button>
+    </form>
+    <div id="memberList" class="scroll"></div>
+    <p id="groupError" class="error" role="alert"></p>
+    <div class="bar"><button id="createGroupBtn" type="submit" form="groupForm" class="primary wide">Create group</button></div>
+  </section>
+
+  <!-- debug panel: tap the status badge -->
+  <div id="debug" hidden>
+    <pre id="debugText"></pre>
+    <div class="bar">
+      <button id="dbgReset" type="button" class="primary">Clear local data &amp; reload</button>
+      <button id="dbgClose" type="button" class="link">Close</button>
+    </div>
+  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>

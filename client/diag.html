@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connection test</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    main { padding: 14px; overflow-y: auto; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow-x: auto; user-select: all; }
+    .ok { color: #1b8a3b; } .bad { color: var(--err); font-weight: 600; }
+    label { display: block; margin: 6px 0; } label input { width: 100%; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <main class="view">
+    <h2>Connection test</h2>
+    <p class="hint">Open this page on each phone. It checks that the phone reaches the server and measures the
+       round trip of a message (sent to yourself, so only this phone is needed).</p>
+    <p>Server: <b id="where"></b></p>
+    <label>Note for the report (e.g. "phone A, 1 m from hotspot")<input id="note" autocomplete="off"></label>
+    <label>Messages per size<input id="n" type="number" value="20" min="5" max="200"></label>
+    <button id="run" class="primary wide">Run test</button>
+    <p id="status"></p>
+    <div id="result"></div>
+  </main>
+  <script type="module" src="js/diag.js"></script>
+</body>
+</html>

@@ -18,6 +18,8 @@ function fromWire(d) {
   };
 }
 
+const groupFromWire = (d) => ({ id: String(d.group_id), name: d.name, members: d.members || [], createdBy: d.created_by || null });
+
 const v1 = {
   name: 'v1',
   reliable: true,    // server sends acks + seq, so the client tracks pending/resend
@@ -28,15 +30,17 @@ const v1 = {
   }),
   encodeSync: (lastSeq) => JSON.stringify({ type: 'sync_request', last_seq: lastSeq }),
   encodePing: () => JSON.stringify({ type: 'ping' }),
+  encodeCreateGroup: (g) => JSON.stringify({ type: 'create_group', request_id: g.requestId, payload: { name: g.name, members: g.members } }),
   decode(raw) {
     let d;
     try { d = JSON.parse(raw); } catch { return { kind: 'unknown' }; }
     switch (d.type) {
       case 'message': return { kind: 'message', msg: fromWire(d) };
       case 'ack': return { kind: 'ack', id: d.message_id, seq: d.seq };
-      case 'sync_response': return { kind: 'sync', msgs: (d.messages || []).map(fromWire) };
+      case 'sync_response': return { kind: 'sync', msgs: (d.messages || []).map(fromWire), groups: (d.groups || []).map(groupFromWire), head: Number.isFinite(d.head) ? d.head : null };
+      case 'group_created': return { kind: 'group', group: groupFromWire(d), requestId: d.request_id || null };
       case 'pong': return { kind: 'pong' };
-      case 'error': return { kind: 'error', text: (d.payload && d.payload.text) || 'error' };
+      case 'error': return { kind: 'error', text: (d.payload && d.payload.text) || 'error', id: d.message_id || null };
       default: return { kind: 'unknown' };
     }
   },
@@ -49,10 +53,11 @@ const legacy = {
   encodeSend: (m) => (m.group ? null : JSON.stringify({ to: m.to, text: m.text })),
   encodeSync: () => null,
   encodePing: () => null,
+  encodeCreateGroup: () => null,   // groups need the v1 protocol
   decode(raw) {
     let d;
     try { d = JSON.parse(raw); } catch { return { kind: 'unknown' }; }
-    if (d.error) return { kind: 'error', text: d.error };
+    if (d.error) return { kind: 'error', text: d.error, id: null };
     if ('from' in d) {
       return { kind: 'message', msg: { id: 'L' + uid(), seq: 0, from: d.from, to: null, group: null, text: d.text ?? '', ts: Date.now() } };
     }
