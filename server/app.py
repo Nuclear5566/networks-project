@@ -1,3 +1,4 @@
+# --- FILE: networks-project-main/server/app.py ---
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -5,10 +6,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from protocols.binary_protocol import BinaryCodec
+from protocols.json_protocol import JsonCodec
+
 from . import config
 from .connection_manager import ConnectionManager
 from .message_dispatcher import Dispatcher
-from .mock_codec import MockJsonCodec
 from .mock_engine import MockMessagingEngine
 from .monitoring import Metrics
 from .protocol_adapter import register_codec
@@ -31,7 +34,8 @@ def create_app(engine=None, extra_routers=()) -> FastAPI:
     manager = ConnectionManager(metrics)
     engine = engine or load_engine()
     dispatcher = Dispatcher(manager, metrics, engine)
-    register_codec(MockJsonCodec())     # later: also Student 4's codecs
+    register_codec(JsonCodec())
+    register_codec(BinaryCodec())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
