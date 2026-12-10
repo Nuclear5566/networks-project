@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test client</title>
+<style>
+  body { font-family: sans-serif; margin: 1rem; }
+  input, button { font-size: 1rem; margin: 2px 0; }
+  #log { white-space: pre-wrap; border: 1px solid #ccc; padding: 6px; height: 40vh; overflow: auto; }
+</style>
+</head>
+<body>
+<h3>Test client (debug tool)</h3>
+<input id="me" placeholder="my username"> <button id="conn">Connect</button> <span id="st">offline</span><br>
+<input id="to" placeholder="recipient, or g:g1 for a group"><br>
+<input id="text" placeholder="message"> <button id="send">Send</button><br>
+<input id="raw" placeholder="raw text (malformed tests)"> <button id="sendraw">Send raw</button>
+<div id="log"></div>
+<script>
+let ws;
+const $ = id => document.getElementById(id);
+const newId = () => Date.now() + "-" + Math.random().toString(36).slice(2);
+function log(s) { const d = $("log"); d.textContent += s + "\n"; d.scrollTop = d.scrollHeight; }
+function ready() { if (!ws || ws.readyState !== 1) { log("not connected"); return false; } return true; }
+
+$("conn").onclick = () => {
+  if (ws) ws.close();
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/${encodeURIComponent($("me").value)}`);
+  ws.onopen = () => { $("st").textContent = "online"; };
+  ws.onclose = e => { $("st").textContent = "closed " + e.code; log("closed " + e.code); };
+  ws.onmessage = e => {
+    log("<< " + e.data);                       // duplicates are shown on purpose
+    try {
+      const m = JSON.parse(e.data);
+      if (m.type === "chat" && m.message_id) ws.send(JSON.stringify({ type: "ack", message_id: m.message_id }));
+    } catch (err) {}
+  };
+};
+$("send").onclick = () => {
+  if (!ready()) return;
+  const to = $("to").value;
+  const msg = { type: "chat", text: $("text").value, message_id: newId() };
+  if (to.startsWith("g:")) msg.group = to.slice(2); else msg.to = to;
+  ws.send(JSON.stringify(msg));
+  log(">> " + $("text").value);
+};
+$("sendraw").onclick = () => { if (ready()) { ws.send($("raw").value); log(">> raw"); } };
+</script>
+</body>
+</html>

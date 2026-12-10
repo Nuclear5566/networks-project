@@ -21,6 +21,13 @@ from .websocket_handler import router as ws_router
 log = logging.getLogger("app")
 ROOT = Path(__file__).resolve().parent.parent
 
+class NoCacheStatic(StaticFiles):
+    """Static files that browsers re-check on every load (phones cache old JS otherwise)."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 def load_engine():
     if config.ENGINE == "mock":
@@ -53,10 +60,12 @@ def create_app(engine=None, extra_routers=()) -> FastAPI:
     app.include_router(health.router)
     app.include_router(metrics_routes.router)
     app.include_router(ws_router)
+    if hasattr(engine, "router"):    # Student 2's /api/register, /login, /groups, /history
+        app.include_router(engine.router)
     for r in extra_routers:          # e.g. Student 2's /register, /login, /groups
         app.include_router(r)
 
-    frontend = ROOT / "frontend"
-    if frontend.is_dir():            # mount LAST so it can't shadow API routes
-        app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
+    client_dir = ROOT / "client"
+    if client_dir.is_dir():          # mount LAST so it can't shadow API routes
+        app.mount("/", NoCacheStatic(directory=client_dir, html=True), name="client")
     return app
