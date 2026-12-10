@@ -60,3 +60,5 @@ button.wide { width: 100%; }
 #debug { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 10; max-width: 624px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.3); }
 #debug pre { margin: 0; padding: 10px 12px; font-size: .75rem; overflow-x: auto; }
 #debug .bar { border-top: 1px solid var(--line); }
+.proto { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .9rem; }
+.proto select { flex: none; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }

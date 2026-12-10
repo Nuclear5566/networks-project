@@ -1,4 +1,7 @@
+import os
 import time
+
+os.environ["ENGINE"] = "mock"          # these tests use the in-memory engine whatever .env says (set before server.config is imported)
 
 import pytest
 from fastapi.testclient import TestClient

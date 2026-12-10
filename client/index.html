@@ -16,11 +16,14 @@
         <button type="button" class="tab" data-mode="register">Register</button>
       </div>
       <form id="authForm">
-        <input name="user" placeholder="Username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input name="user" placeholder="Username (3-32, lower-case)" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
         <input name="pass" type="password" placeholder="Password" autocomplete="current-password">
         <button id="authBtn" class="primary">Log in</button>
       </form>
       <p id="authError" class="error" role="alert"></p>
+      <label class="proto">Protocol
+        <select id="protoSel"><option value="json">JSON (text)</option><option value="binary">Binary (compact)</option></select>
+      </label>
       <button id="quickBtn" type="button" class="link" hidden>Quick join without password (dev)</button>
       <small id="build" class="hint"></small>
     </div>
@@ -43,7 +46,7 @@
     <p id="notice" class="error"></p>
     <ul id="messages" class="scroll"></ul>
     <form id="composer" class="bar">
-      <textarea id="input" rows="1" placeholder="Message" dir="auto"></textarea>
+      <textarea id="input" rows="1" maxlength="4000" placeholder="Message" dir="auto"></textarea>
       <button class="primary">Send</button>
     </form>
   </section>

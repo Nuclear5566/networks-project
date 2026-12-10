@@ -36,6 +36,7 @@ export class Transport {
     this.onStatus(this.retry ? 'reconnecting' : 'connecting');
     let ws;
     try { ws = new WebSocket(this.url); } catch { this._down(); return; }
+    if (this.codec.binary) ws.binaryType = 'arraybuffer';       // binary frames arrive as ArrayBuffer
     this.ws = ws;
     const guard = setTimeout(() => { if (this.ws === ws && ws.readyState === 0) this._kill(); }, CONNECT_MS);
     // every handler ignores sockets that are no longer the current one
@@ -50,7 +51,8 @@ export class Transport {
       clearTimeout(guard);
       if (this.ws !== ws) return;
       this.lastCloseCode = e && e.code !== undefined ? e.code : '-';
-      if (e && e.code === 4401) { this.stop(); this.onStatus('auth_failed'); return; }   // bad/expired token: do not retry
+      // 4401 = wrong password / unknown user, 4400 = invalid username or protocol: retrying cannot help
+      if (e && (e.code === 4401 || e.code === 4400)) { this.stop(); this.onStatus('auth_failed'); return; }
       this._down();
     };
     ws.onerror = () => {};                          // onclose always follows

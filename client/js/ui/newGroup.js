@@ -2,7 +2,7 @@
 import { createGroup, loadUsers } from '../api.js';
 import { $, openChat } from './util.js';
 
-const NAME_RE = /^[A-Za-z0-9_.-]{2,20}$/;
+const NAME_RE = /^[a-z0-9_.-]{3,32}$/;
 let selected = new Set(), known = [], me = null;
 
 const setErr = (t) => { $('groupError').textContent = t; };
@@ -32,7 +32,7 @@ export function initNewGroup() {
   $('groupBackBtn').onclick = () => openChat(null);
   $('addMemberForm').onsubmit = (e) => {
     e.preventDefault();
-    const n = $('memberInput').value.trim();
+    const n = $('memberInput').value.trim().toLowerCase();
     if (!n) return;
     if (!NAME_RE.test(n)) return setErr('Invalid username');
     if (n === me) return setErr('You are added automatically');

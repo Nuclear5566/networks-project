@@ -7,7 +7,7 @@ export function initList({ store, onLogout }) {
   $('newGroupBtn').onclick = () => openChat('new-group');
   $('newChatForm').onsubmit = (e) => {
     e.preventDefault();
-    const name = $('newChatInput').value.trim(), me = store.state().me;
+    const name = $('newChatInput').value.trim().toLowerCase(), me = store.state().me;
     if (!name || name === me) return;
     $('newChatInput').value = '';
     openChat('u:' + name);

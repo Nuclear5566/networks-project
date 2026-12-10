@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+chat.db
+chat.db-wal
+chat.db-shm
+*.db
+.venv/
+node_modules/
